@@ -1,0 +1,32 @@
+# Auto detect text files and perform LF normalization
+* text=auto eol=lf
+
+# Godot scripts & resources
+*.gd text diff=python
+*.gdshader text
+*.tscn text
+*.tres text
+*.cfg text
+*.svg text
+*.md text
+
+# Binary files
+*.png binary
+*.jpg binary
+*.webp binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.ttf binary
+*.otf binary
+
+# Exclude project files when downloading the addon archive
+/test_scene/ export-ignore
+/project.godot export-ignore
+/icon.svg export-ignore
+/icon.svg.import export-ignore
+/.editorconfig export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.nomedia export-ignore
+
