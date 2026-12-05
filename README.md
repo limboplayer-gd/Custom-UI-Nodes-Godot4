@@ -4,12 +4,6 @@ A collection of 10 cross-platform custom UI nodes, an integrated editor dock, an
 
 [🇷🇺 Русская документация (README_RU.md)](README_RU.md)
 
-## What's New in v1.1.0
-* **4 New Nodes:** `FanContainer`, `GesturePad`, `SpeechBubble`, and `ToastNotification`.
-* **Upgraded Core Nodes:** Added holographic foil glare to `TiltCard`, floating base tracking to `MagneticJoystick`, tab/radio group mode to `CocosButton`, damage flash & numeric label to `SmoothProgressBar`, center deadzone & zoom to `RadialWheel`, and `Tornado` effect & tap-to-skip to `KineticLabel`.
-* **Custom UI Editor Dock** for 1-click node creation and instant animation previews inside the editor.
-* **Interactive Demo Scene** (`addons/custom_ui/demo/demo_showcase.tscn`).
-
 ## Included Nodes
 
 1. **`TiltCard`** (`PanelContainer`) — Interactive card with a procedural pseudo-3D perspective tilt shader and rainbow holographic foil glare.
