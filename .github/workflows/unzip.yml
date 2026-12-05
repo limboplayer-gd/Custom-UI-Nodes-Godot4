@@ -1,20 +1,18 @@
-name: Unpack Addon Zip
+name: Remove Submodule
 on:
   workflow_dispatch:
 
 jobs:
-  unpack:
+  remove:
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
       - run: |
-          unzip -o Custom_UI_Nodes_v1.1.0.zip
-          rm Custom_UI_Nodes_v1.1.0.zip
+          git rm -rf --cached Custom_UI_Nodes
+          rm -rf Custom_UI_Nodes
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git add -A
-          git commit -m "Extract addons folder for v1.1.0"
+          git commit -m "Remove Custom_UI_Nodes submodule"
           git push
-          
