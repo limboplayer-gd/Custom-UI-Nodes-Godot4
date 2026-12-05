@@ -1,0 +1,488 @@
+[gd_scene format=3 uid="uid://ci5n3jmp7f86c"]
+
+[ext_resource type="Script" uid="uid://c52aw0m7jp8bx" path="res://addons/custom_ui/nodes/toast_notification.gd" id="1_4mp7f"]
+[ext_resource type="Script" uid="uid://byu4odnclnrym" path="res://addons/custom_ui/nodes/kinetic_label.gd" id="1_kinetic"]
+[ext_resource type="Script" uid="uid://do0is632qn02" path="res://addons/custom_ui/nodes/smooth_progress_bar.gd" id="2_bar"]
+[ext_resource type="Script" uid="uid://cfcux5yf55ks6" path="res://addons/custom_ui/nodes/cocos_button.gd" id="3_btn"]
+[ext_resource type="Script" uid="uid://v4mlp6ur7agv" path="res://addons/custom_ui/nodes/radial_wheel.gd" id="4_wheel"]
+[ext_resource type="Script" uid="uid://dm6082f47vrk7" path="res://addons/custom_ui/nodes/magnetic_joystick.gd" id="5_joy"]
+[ext_resource type="Script" uid="uid://dfblcieldbjp0" path="res://addons/custom_ui/nodes/fan_container.gd" id="6_fan"]
+[ext_resource type="Script" uid="uid://em8a2bstdrwu" path="res://addons/custom_ui/nodes/tilt_card.gd" id="7_card"]
+[ext_resource type="Script" uid="uid://2uy50cjsbjg6" path="res://addons/custom_ui/nodes/speech_bubble.gd" id="8_bubble"]
+[ext_resource type="Script" uid="uid://bc5hayiaebhyq" path="res://addons/custom_ui/nodes/gesture_pad.gd" id="9_pad"]
+
+[sub_resource type="GDScript" id="GDScript_demo"]
+script/source = "extends Control
+
+@onready var hp_bar: SmoothProgressBar = $MarginContainer/VBox/TopRow/LeftCol/SmoothProgressBar
+@onready var bubble: SpeechBubble = $MarginContainer/VBox/TopRow/RightCol/SpeechBubble
+@onready var pad: GesturePad = $MarginContainer/VBox/MiddleRow/GesturePad
+@onready var btn: CocosButton = $MarginContainer/VBox/TopRow/LeftCol/TestBtn
+@onready var toast: ToastNotification = $ToastNotification
+
+var current_hp: float = 85.0
+
+func _ready() -> void:
+	pad.swiped.connect(func(dir: Vector2, _speed: float):
+		bubble.text = \"Swiped direction: \" + str(dir)
+		toast.show_toast(\"Swipe detected: \" + str(dir))
+	)
+	pad.double_tapped.connect(func(_pos: Vector2):
+		bubble.text = \"Double tap detected!\"
+		toast.show_toast(\"Double tap gesture!\", 2.0)
+	)
+	btn.cocos_clicked.connect(_on_damage_pressed)
+
+func _on_damage_pressed() -> void:
+	current_hp -= 25.0
+	if current_hp <= 0.0:
+		current_hp = 100.0
+	hp_bar.value = current_hp
+	bubble.text = \"HP: \" + str(int(current_hp)) + \"%\"
+	var t_type := ToastNotification.ToastType.ERROR if current_hp <= 25.0 else ToastNotification.ToastType.WARNING
+	toast.show_toast(\"HP updated to \" + str(int(current_hp)) + \"%\", 2.5, t_type)
+"
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vlwlh"]
+bg_color = Color(0.1, 0.1, 0.1, 0.7)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4mp7f"]
+bg_color = Color(0.29803923, 0.6862745, 0.3137255, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="Gradient" id="Gradient_btn"]
+colors = PackedColorArray(0.278431, 0.54902, 0.74902, 1, 0.207843, 0.431373, 0.6, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_btn"]
+gradient = SubResource("Gradient_btn")
+width = 180
+height = 48
+
+[sub_resource type="Shader" id="Shader_aety3"]
+code = "
+shader_type canvas_item;
+
+uniform vec2 rot = vec2(0.0);
+uniform float fov = 90.0;
+uniform bool glare_enabled = true;
+uniform float glare_intensity = 0.45;
+uniform float rainbow_foil = 0.65;
+
+varying flat vec2 o;
+varying vec3 p;
+
+vec3 hsv2rgb(vec3 c) {
+	vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+	vec3 p_col = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+	return c.z * mix(K.xxx, clamp(p_col - K.xxx, 0.0, 1.0), c.y);
+}
+
+void vertex() {
+	float sin_b = sin(rot.y);
+	float cos_b = cos(rot.y);
+	float sin_c = sin(rot.x);
+	float cos_c = cos(rot.x);
+	
+	mat3 inv_rot_mat;
+	inv_rot_mat[0] = vec3(cos_b, 0.0, -sin_b);
+	inv_rot_mat[1] = vec3(sin_b * sin_c, cos_c, cos_b * sin_c);
+	inv_rot_mat[2] = vec3(sin_b * cos_c, -sin_c, cos_b * cos_c);
+	
+	float t = tan(fov / 360.0 * PI);
+	p = inv_rot_mat * vec3((UV - 0.5), 0.5 / t);
+	float v = (0.5 / t) + 0.5;
+	p.xy *= v * inv_rot_mat[2].z;
+	o = v * inv_rot_mat[2].xy;
+
+	VERTEX += (UV - 0.5) / TEXTURE_PIXEL_SIZE * t * (1.0 - inv_rot_mat[2].z);
+}
+
+void fragment() {
+	if (p.z <= 0.0) discard;
+	vec2 uv = (p.xy / p.z).xy - o;
+	vec2 final_uv = uv + 0.5;
+	vec4 base_col = texture(TEXTURE, final_uv);
+	
+	if (glare_enabled) {
+		float tilt_mag = clamp(length(rot) * 3.5, 0.0, 1.0);
+		float band = sin((final_uv.x * 3.2 + final_uv.y * 2.4) + (rot.y - rot.x) * 8.0);
+		float shimmer = smoothstep(0.25, 0.95, band) * tilt_mag;
+		float hue = fract(final_uv.x * 0.7 + final_uv.y * 0.5 + (rot.x + rot.y) * 1.5);
+		vec3 foil_col = mix(vec3(1.0), hsv2rgb(vec3(hue, 0.75, 1.0)), rainbow_foil);
+		base_col.rgb += foil_col * shimmer * glare_intensity * base_col.a;
+	}
+	
+	COLOR = base_col;
+	COLOR.a *= step(max(abs(uv.x), abs(uv.y)), 0.5);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cmut6"]
+shader = SubResource("Shader_aety3")
+shader_parameter/rot = Vector2(0, 0)
+shader_parameter/fov = 90.0
+shader_parameter/glare_enabled = true
+shader_parameter/glare_intensity = 0.45
+shader_parameter/rainbow_foil = 0.65
+
+[sub_resource type="Shader" id="Shader_psc14"]
+code = "
+shader_type canvas_item;
+
+uniform vec2 rot = vec2(0.0);
+uniform float fov = 90.0;
+uniform bool glare_enabled = true;
+uniform float glare_intensity = 0.45;
+uniform float rainbow_foil = 0.65;
+
+varying flat vec2 o;
+varying vec3 p;
+
+vec3 hsv2rgb(vec3 c) {
+	vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+	vec3 p_col = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+	return c.z * mix(K.xxx, clamp(p_col - K.xxx, 0.0, 1.0), c.y);
+}
+
+void vertex() {
+	float sin_b = sin(rot.y);
+	float cos_b = cos(rot.y);
+	float sin_c = sin(rot.x);
+	float cos_c = cos(rot.x);
+	
+	mat3 inv_rot_mat;
+	inv_rot_mat[0] = vec3(cos_b, 0.0, -sin_b);
+	inv_rot_mat[1] = vec3(sin_b * sin_c, cos_c, cos_b * sin_c);
+	inv_rot_mat[2] = vec3(sin_b * cos_c, -sin_c, cos_b * cos_c);
+	
+	float t = tan(fov / 360.0 * PI);
+	p = inv_rot_mat * vec3((UV - 0.5), 0.5 / t);
+	float v = (0.5 / t) + 0.5;
+	p.xy *= v * inv_rot_mat[2].z;
+	o = v * inv_rot_mat[2].xy;
+
+	VERTEX += (UV - 0.5) / TEXTURE_PIXEL_SIZE * t * (1.0 - inv_rot_mat[2].z);
+}
+
+void fragment() {
+	if (p.z <= 0.0) discard;
+	vec2 uv = (p.xy / p.z).xy - o;
+	vec2 final_uv = uv + 0.5;
+	vec4 base_col = texture(TEXTURE, final_uv);
+	
+	if (glare_enabled) {
+		float tilt_mag = clamp(length(rot) * 3.5, 0.0, 1.0);
+		float band = sin((final_uv.x * 3.2 + final_uv.y * 2.4) + (rot.y - rot.x) * 8.0);
+		float shimmer = smoothstep(0.25, 0.95, band) * tilt_mag;
+		float hue = fract(final_uv.x * 0.7 + final_uv.y * 0.5 + (rot.x + rot.y) * 1.5);
+		vec3 foil_col = mix(vec3(1.0), hsv2rgb(vec3(hue, 0.75, 1.0)), rainbow_foil);
+		base_col.rgb += foil_col * shimmer * glare_intensity * base_col.a;
+	}
+	
+	COLOR = base_col;
+	COLOR.a *= step(max(abs(uv.x), abs(uv.y)), 0.5);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ajvlw"]
+shader = SubResource("Shader_psc14")
+shader_parameter/rot = Vector2(0, 0)
+shader_parameter/fov = 90.0
+shader_parameter/glare_enabled = true
+shader_parameter/glare_intensity = 0.45
+shader_parameter/rainbow_foil = 0.65
+
+[sub_resource type="Shader" id="Shader_ixwjd"]
+code = "
+shader_type canvas_item;
+
+uniform vec2 rot = vec2(0.0);
+uniform float fov = 90.0;
+uniform bool glare_enabled = true;
+uniform float glare_intensity = 0.45;
+uniform float rainbow_foil = 0.65;
+
+varying flat vec2 o;
+varying vec3 p;
+
+vec3 hsv2rgb(vec3 c) {
+	vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+	vec3 p_col = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+	return c.z * mix(K.xxx, clamp(p_col - K.xxx, 0.0, 1.0), c.y);
+}
+
+void vertex() {
+	float sin_b = sin(rot.y);
+	float cos_b = cos(rot.y);
+	float sin_c = sin(rot.x);
+	float cos_c = cos(rot.x);
+	
+	mat3 inv_rot_mat;
+	inv_rot_mat[0] = vec3(cos_b, 0.0, -sin_b);
+	inv_rot_mat[1] = vec3(sin_b * sin_c, cos_c, cos_b * sin_c);
+	inv_rot_mat[2] = vec3(sin_b * cos_c, -sin_c, cos_b * cos_c);
+	
+	float t = tan(fov / 360.0 * PI);
+	p = inv_rot_mat * vec3((UV - 0.5), 0.5 / t);
+	float v = (0.5 / t) + 0.5;
+	p.xy *= v * inv_rot_mat[2].z;
+	o = v * inv_rot_mat[2].xy;
+
+	VERTEX += (UV - 0.5) / TEXTURE_PIXEL_SIZE * t * (1.0 - inv_rot_mat[2].z);
+}
+
+void fragment() {
+	if (p.z <= 0.0) discard;
+	vec2 uv = (p.xy / p.z).xy - o;
+	vec2 final_uv = uv + 0.5;
+	vec4 base_col = texture(TEXTURE, final_uv);
+	
+	if (glare_enabled) {
+		float tilt_mag = clamp(length(rot) * 3.5, 0.0, 1.0);
+		float band = sin((final_uv.x * 3.2 + final_uv.y * 2.4) + (rot.y - rot.x) * 8.0);
+		float shimmer = smoothstep(0.25, 0.95, band) * tilt_mag;
+		float hue = fract(final_uv.x * 0.7 + final_uv.y * 0.5 + (rot.x + rot.y) * 1.5);
+		vec3 foil_col = mix(vec3(1.0), hsv2rgb(vec3(hue, 0.75, 1.0)), rainbow_foil);
+		base_col.rgb += foil_col * shimmer * glare_intensity * base_col.a;
+	}
+	
+	COLOR = base_col;
+	COLOR.a *= step(max(abs(uv.x), abs(uv.y)), 0.5);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_j6s4s"]
+shader = SubResource("Shader_ixwjd")
+shader_parameter/rot = Vector2(0, 0)
+shader_parameter/fov = 90.0
+shader_parameter/glare_enabled = true
+shader_parameter/glare_intensity = 0.45
+shader_parameter/rainbow_foil = 0.65
+
+[node name="DemoShowcase" type="Control" unique_id=803738306]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = SubResource("GDScript_demo")
+
+[node name="BG" type="ColorRect" parent="." unique_id=909616428]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.105882, 0.117647, 0.156863, 1)
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=631067582]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="MarginContainer" unique_id=1999358467]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="RichTextLabel" parent="MarginContainer/VBox" unique_id=1435387394]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+bbcode_enabled = true
+text = "[tornado radius=3.0 freq=3.0][center]Hello Godot![/center][/tornado]"
+fit_content = true
+scroll_active = false
+script = ExtResource("1_kinetic")
+effect_type = 5
+effect_amplitude = 3.0
+typewriter_enabled = true
+chars_per_second = 3.0
+
+[node name="TopRow" type="HBoxContainer" parent="MarginContainer/VBox" unique_id=1499449109]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="LeftCol" type="VBoxContainer" parent="MarginContainer/VBox/TopRow" unique_id=951397825]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="SmoothProgressBar" type="ProgressBar" parent="MarginContainer/VBox/TopRow/LeftCol" unique_id=301184099]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_vlwlh")
+theme_override_styles/fill = SubResource("StyleBoxFlat_4mp7f")
+value = 85.0
+script = ExtResource("2_bar")
+
+[node name="TestBtn" type="TextureButton" parent="MarginContainer/VBox/TopRow/LeftCol" unique_id=1495517729]
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+texture_normal = SubResource("GradientTexture2D_btn")
+ignore_texture_size = true
+stretch_mode = 0
+script = ExtResource("3_btn")
+active_tab_tint = Color(0, 0, 0, 1)
+
+[node name="BtnLabel" type="Label" parent="MarginContainer/VBox/TopRow/LeftCol/TestBtn" unique_id=1976156538]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "Test Damage / Heal"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RightCol" type="VBoxContainer" parent="MarginContainer/VBox/TopRow" unique_id=389808029]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SpeechBubble" type="MarginContainer" parent="MarginContainer/VBox/TopRow/RightCol" unique_id=233116620]
+custom_minimum_size = Vector2(220, 90)
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 28
+script = ExtResource("8_bubble")
+text = "Tap the button or swipe in the GesturePad below!"
+
+[node name="MiddleRow" type="HBoxContainer" parent="MarginContainer/VBox" unique_id=69685191]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="MagneticJoystick" type="Control" parent="MarginContainer/VBox/MiddleRow" unique_id=1935090376]
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("5_joy")
+follow_finger = true
+
+[node name="RadialWheel" type="Control" parent="MarginContainer/VBox/MiddleRow" unique_id=1955285315]
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("4_wheel")
+
+[node name="Label" type="Label" parent="MarginContainer/VBox/MiddleRow/RadialWheel" unique_id=486677152]
+layout_mode = 0
+offset_left = 171.5
+offset_top = 86.49999
+offset_right = 231.5
+offset_bottom = 120.50001
+pivot_offset = Vector2(30, 17.000008)
+theme_override_font_sizes/font_size = 24
+text = "Hello"
+
+[node name="Label2" type="Label" parent="MarginContainer/VBox/MiddleRow/RadialWheel" unique_id=794971676]
+layout_mode = 0
+offset_left = 243.0
+offset_top = 158.0
+offset_right = 303.0
+offset_bottom = 192.0
+pivot_offset = Vector2(30, 17)
+theme_override_font_sizes/font_size = 24
+text = "Hello"
+
+[node name="Label3" type="Label" parent="MarginContainer/VBox/MiddleRow/RadialWheel" unique_id=986647870]
+layout_mode = 0
+offset_left = 171.5
+offset_top = 229.5
+offset_right = 231.5
+offset_bottom = 263.5
+pivot_offset = Vector2(30, 17)
+theme_override_font_sizes/font_size = 24
+text = "Hello"
+
+[node name="Label4" type="Label" parent="MarginContainer/VBox/MiddleRow/RadialWheel" unique_id=64321031]
+layout_mode = 0
+offset_left = 100.0
+offset_top = 158.0
+offset_right = 160.0
+offset_bottom = 192.0
+pivot_offset = Vector2(30, 17)
+theme_override_font_sizes/font_size = 24
+text = "Hello"
+
+[node name="GesturePad" type="Control" parent="MarginContainer/VBox/MiddleRow" unique_id=582725707]
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("9_pad")
+min_swipe_distance = 60.0
+double_tap_window = 0.0
+long_press_time = 0.0
+trail_color = Color(0.56, 0.94, 0.59, 0.85)
+trail_width = 8.0
+trail_lifetime = 0.25
+show_hold_ring = false
+
+[node name="FanContainer" type="Control" parent="MarginContainer/VBox" unique_id=1083018419]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+script = ExtResource("6_fan")
+
+[node name="Card1" type="PanelContainer" parent="MarginContainer/VBox/FanContainer" unique_id=909628485]
+material = SubResource("ShaderMaterial_cmut6")
+custom_minimum_size = Vector2(95, 130)
+layout_mode = 0
+offset_left = 477.5
+offset_top = 34.0
+offset_right = 572.5
+offset_bottom = 164.0
+rotation = -0.2443461
+pivot_offset = Vector2(47.5, 65)
+script = ExtResource("7_card")
+
+[node name="Card2" type="PanelContainer" parent="MarginContainer/VBox/FanContainer" unique_id=1392781223]
+material = SubResource("ShaderMaterial_ajvlw")
+custom_minimum_size = Vector2(95, 130)
+layout_mode = 0
+offset_left = 572.5
+offset_top = 10.0
+offset_right = 667.5
+offset_bottom = 140.0
+pivot_offset = Vector2(47.5, 65)
+script = ExtResource("7_card")
+
+[node name="Card3" type="PanelContainer" parent="MarginContainer/VBox/FanContainer" unique_id=1989584359]
+material = SubResource("ShaderMaterial_j6s4s")
+custom_minimum_size = Vector2(95, 130)
+layout_mode = 0
+offset_left = 667.5
+offset_top = 34.0
+offset_right = 762.5
+offset_bottom = 164.0
+rotation = 0.2443461
+pivot_offset = Vector2(47.5, 65)
+script = ExtResource("7_card")
+
+[node name="ToastNotification" type="PanelContainer" parent="." unique_id=195248610]
+z_index = 1
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -120.0
+offset_right = 120.0
+offset_bottom = 48.0
+grow_horizontal = 2
+script = ExtResource("1_4mp7f")
+
+[connection signal="pressed" from="MarginContainer/VBox/TopRow/LeftCol/TestBtn" to="." method="_on_damage_pressed"]
