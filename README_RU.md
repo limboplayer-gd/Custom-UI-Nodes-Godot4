@@ -4,12 +4,6 @@
 
 [🇬🇧 English Documentation (README.md)](README.md)
 
-## Что нового в v1.1.0
-* **4 новых узла:** `FanContainer`, `GesturePad`, `SpeechBubble` и `ToastNotification`.
-* **Прокачка всех базовых узлов:** голографический блик в `TiltCard`, плавающая база в `MagneticJoystick`, режим вкладок в `CocosButton`, вспышка урона и счётчик цифр в `SmoothProgressBar`, зона отмены и зум в `RadialWheel`, эффект `Tornado` и пропуск печати тапом в `KineticLabel`.
-* **Док-панель Custom UI** в редакторе для добавления узлов в 1 тап и быстрого тестирования анимаций.
-* **Интерактивная демо-сцена** (`addons/custom_ui/demo/demo_showcase.tscn`).
-
 ## Узлы в комплекте
 
 1. **`TiltCard`** (`PanelContainer`) — интерактивная карточка с процедурным псевдо-3D шейдером наклона и радужным голографическим бликом.
