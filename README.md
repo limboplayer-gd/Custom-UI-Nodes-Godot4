@@ -26,7 +26,7 @@ A collection of **15 cross-platform custom UI nodes**, an integrated editor dock
 
 * Added **5 new UI nodes**: `NumberCounterLabel`, `SmartCheckBox`, `AdvancedLabel`, `LabeledSlider`, and `HoldButton`.
 * Major upgrade to **`MagneticJoystick`**: added `Fixed`/`Dynamic`/`Following` modes, sprint zone with auto-sprint lock progress ring, axis snapping, haptics, and `InputMap` support.
-* Improved **`CocosButton`**: fixed click hit-testing on untextured buttons, repaired internal label updates in the editor, and refined `Slide Selection`.
+* Improved **`CocosButton`**: fixed click hit-testing on untextured buttons and repaired internal label updates in the editor.
 * Updated the interactive `demo_showcase.tscn` with all 15 nodes.
 
 ## Installation
