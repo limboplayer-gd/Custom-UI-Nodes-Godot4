@@ -1,224 +1,310 @@
-## Button in the style of the classic Cocos2D-x engine (cocos2d::ui::Button) with custom enhancements.
-##
-## Supports zoom animation on press, sliding selection across buttons, built-in audio feedback,
-## anti-spam cooldown, and idle breathing pulse.
+## A responsive button inspired by cocos2d::ui::Button with zoom-on-press scaling, slide-selection across sibling buttons, audio, cooldowns, and tab/radio group mode.
 @tool
 @icon("res://addons/custom_ui/icons/cocos_button.svg")
 class_name CocosButton
 extends TextureButton
 
-## Called when a finger or mouse button is successfully released within the button's bounds.
 signal cocos_clicked
+signal cooldown_finished
+signal tab_selected(tab_index: int)
 
-@export_group("Cocos2D-x Behavior")
-## How much the button will scale when clicked (in Cocos2D-x the default is 0.1 -> the final scale is 1.1)
-@export var zoom_scale: float = 0.1
-## Press/release animation time (in Cocos2D-x the standard is ~0.05 sec)
-@export var zoom_duration: float = 0.05
-## Allows you to "slide" your finger from one button to another (cocos2d::Menu behavior)
+@export_group("Cocos2d-x Behavior")
+@export var zoom_scale: float = 1.12
+@export var zoom_duration: float = 0.08
 @export var slide_selection: bool = true
-## Whether to darken the button when pressed if the Pressed texture is not set
 @export var auto_tint_on_press: bool = true
-## Button tint color when pressed if auto_tint_on_press is enabled.
-@export var pressed_tint: Color = Color(0.75, 0.75, 0.75, 1.0)
+@export var pressed_tint: Color = Color(0.85, 0.85, 0.85, 1.0)
 
 @export_group("Label")
-## Text placed strictly in the center of the button.
-@export var text: String = "":
+@export var button_text: String = "":
 	set(val):
-		text = val
-		if _label:
-			_label.text = val
-				
+		button_text = val
+		_update_internal_label()
+@export var text_color: Color = Color.WHITE:
+	set(val):
+		text_color = val
+		_update_internal_label()
+@export var font_size: int = 20:
+	set(val):
+		font_size = val
+		_update_internal_label()
+
 @export_group("Audio")
-## Sound played when the button is successfully clicked.
 @export var click_sound: AudioStream
-## Sound played when a finger or cursor touches or slides onto the button.
-@export var hover_sound: AudioStream
-## Randomizes pitch slightly (0.95 to 1.05) so repeated clicks sound natural.
-@export var randomize_pitch: bool = true
+@export var pitch_variation: float = 0.05
 
 @export_group("Cooldown")
-## Minimum time in seconds between clicks to prevent accidental double-taps (0.0 = disabled).
-@export_range(0.0, 5.0) var click_cooldown: float = 0.0
+@export var cooldown_time: float = 0.0
+@export var show_cooldown_overlay: bool = true
 
 @export_group("Idle Pulse")
-## Enables a gentle breathing scale animation when the button is idle.
-@export var idle_pulse: bool = false:
-	set(val):
-		idle_pulse = val
-		if is_inside_tree():
-			_update_idle_pulse()
-## Scale amplitude for the idle breathing animation.
+@export var idle_pulse: bool = false
 @export var pulse_amount: float = 0.04
-## Speed of the idle breathing cycle.
 @export var pulse_speed: float = 2.5
-	
+
 @export_group("Tab / Radio Group")
-## When enabled, clicking this button keeps it highlighted and deselects sibling CocosButtons in the same parent.
 @export var tab_mode: bool = false
-## Tint color applied when this tab button is selected.
-@export var active_tab_tint: Color = Color(0.557, 0.937, 0.592, 1.0)
-## Whether this tab is currently selected.
-@export var is_tab_selected: bool = false:
+@export var tab_group: StringName = &"default_tabs"
+@export var is_selected_tab: bool = false:
 	set(val):
-		is_tab_selected = val
-		if is_inside_tree():
-			modulate = active_tab_tint if is_tab_selected else Color.WHITE
-				
-var _label: Label
-var _audio_player: AudioStreamPlayer
+		is_selected_tab = val
+		_apply_tab_visual()
+@export var selected_tab_tint: Color = Color(1.0, 0.92, 0.55, 1.0)
+
 var _tween: Tween
-var _pulse_tween: Tween
-var _is_hovered_by_touch: bool = false
-var _started_on_this_button: bool = false
-var _touch_id: int = -1
-var _last_click_time_msec: int = 0
+var _is_visually_pressed: bool = false
+var _cooldown_remaining: float = 0.0
+var _pulse_time: float = 0.0
+var _audio_player: AudioStreamPlayer
+var _label: Label
+var _cooldown_rect: ColorRect
+var _cooldown_label: Label
+var _base_modulate: Color = Color.WHITE
+
+static var _active_slide_owner: Control = null
+static var _active_slide_target: Control = null
+
+
+func _has_point(point: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, size).has_point(point)
+
 
 func _ready() -> void:
-	# In Cocos2D-x, the AnchorPoint of a button is always exactly in the center (0.5, 0.5)
-	_update_pivot()
-	resized.connect(_update_pivot)
-		
-	_setup_label()
-	_setup_audio()
-		
+	set_process(true)
+	_base_modulate = modulate
+	pivot_offset = size * 0.5
+	resized.connect(_on_resized)
+
 	if not Engine.is_editor_hint():
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_to_group("cocos_buttons")
-		_update_idle_pulse()
-			
-func _setup_label() -> void:
-	if has_node("CocosTitleLabel"):
-		_label = get_node("CocosTitleLabel")
-	else:
+		button_down.connect(_on_button_down)
+		button_up.connect(_on_button_up)
+		pressed.connect(_on_pressed_internal)
+
+	_setup_internal_nodes()
+	_apply_tab_visual()
+
+
+func _setup_internal_nodes() -> void:
+	if get_node_or_null("CocosInternalLabel") == null:
 		_label = Label.new()
-		_label.name = "CocosTitleLabel"
+		_label.name = "CocosInternalLabel"
+		_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_label)
-	_label.text = text
-		
-func _setup_audio() -> void:
-	if has_node("CocosAudioPlayer"):
-		_audio_player = get_node("CocosAudioPlayer")
 	else:
+		_label = get_node_or_null("CocosInternalLabel")
+	_update_internal_label()
+
+	if show_cooldown_overlay and get_node_or_null("CooldownOverlay") == null:
+		_cooldown_rect = ColorRect.new()
+		_cooldown_rect.name = "CooldownOverlay"
+		_cooldown_rect.color = Color(0.0, 0.0, 0.0, 0.65)
+		_cooldown_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_cooldown_rect.visible = false
+		add_child(_cooldown_rect)
+
+		_cooldown_label = Label.new()
+		_cooldown_label.name = "CooldownLabel"
+		_cooldown_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_cooldown_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_cooldown_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_cooldown_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_cooldown_label.add_theme_font_size_override("font_size", 18)
+		_cooldown_rect.add_child(_cooldown_label)
+	else:
+		_cooldown_rect = get_node_or_null("CooldownOverlay")
+		if _cooldown_rect:
+			_cooldown_label = _cooldown_rect.get_node_or_null("CooldownLabel")
+
+	if click_sound and get_node_or_null("CocosAudioPlayer") == null:
 		_audio_player = AudioStreamPlayer.new()
 		_audio_player.name = "CocosAudioPlayer"
 		add_child(_audio_player)
-			
-func _play_sound(stream: AudioStream) -> void:
-	if not stream or not _audio_player:
+	else:
+		_audio_player = get_node_or_null("CocosAudioPlayer")
+
+
+func _update_internal_label() -> void:
+	if not is_inside_tree():
 		return
-	_audio_player.stream = stream
-	_audio_player.pitch_scale = randf_range(0.95, 1.05) if randomize_pitch else 1.0
-	_audio_player.play()
-		
-func _update_pivot() -> void:
-	pivot_offset = size / 2.0
-		
-func _is_any_cocos_button_engaged() -> bool:
-	for btn in get_tree().get_nodes_in_group("cocos_buttons"):
-		if btn._touch_id != -1:
-			return true
-	return false
-		
-func _can_click_now() -> bool:
-	if click_cooldown <= 0.0:
-		return true
-	var now: int = Time.get_ticks_msec()
-	if (now - _last_click_time_msec) >= int(click_cooldown * 1000.0):
-		_last_click_time_msec = now
-		return true
-	return false
-		
-func _update_idle_pulse() -> void:
-	if _pulse_tween:
-		_pulse_tween.kill()
-			
-	if Engine.is_editor_hint() or not idle_pulse or disabled or _is_hovered_by_touch:
+	if not _label:
+		_label = get_node_or_null("CocosInternalLabel")
+		if not _label:
+			_setup_internal_nodes()
+			return
+	_label.text = button_text
+	_label.visible = button_text != ""
+	_label.add_theme_color_override("font_color", text_color)
+	_label.add_theme_font_size_override("font_size", font_size)
+
+
+func _on_resized() -> void:
+	pivot_offset = size * 0.5
+
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
 		return
-			
-	var half_cycle: float = 1.0 / max(pulse_speed, 0.1)
-	var max_s: float = 1.0 + pulse_amount
-	_pulse_tween = create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_pulse_tween.tween_property(self, "scale", Vector2(max_s, max_s), half_cycle)
-	_pulse_tween.tween_property(self, "scale", Vector2.ONE, half_cycle)
-		
+
+	if _cooldown_remaining > 0.0:
+		_cooldown_remaining = maxf(0.0, _cooldown_remaining - delta)
+		if _cooldown_rect and show_cooldown_overlay:
+			_cooldown_rect.visible = true
+			var ratio: float = _cooldown_remaining / maxf(0.001, cooldown_time)
+			_cooldown_rect.anchor_left = 0.0
+			_cooldown_rect.anchor_right = 1.0
+			_cooldown_rect.anchor_top = 1.0 - ratio
+			_cooldown_rect.anchor_bottom = 1.0
+			_cooldown_rect.offset_left = 0
+			_cooldown_rect.offset_right = 0
+			_cooldown_rect.offset_top = 0
+			_cooldown_rect.offset_bottom = 0
+			if _cooldown_label:
+				_cooldown_label.text = "%.1f" % _cooldown_remaining
+		if _cooldown_remaining <= 0.0:
+			disabled = false
+			if _cooldown_rect:
+				_cooldown_rect.visible = false
+			cooldown_finished.emit()
+	elif idle_pulse and not _is_visually_pressed and not disabled:
+		_pulse_time += delta * pulse_speed
+		var s: float = 1.0 + sin(_pulse_time) * pulse_amount
+		scale = Vector2(s, s)
+
+
 func _input(event: InputEvent) -> void:
-	if Engine.is_editor_hint() or disabled or not is_visible_in_tree():
+	if Engine.is_editor_hint() or not slide_selection:
 		return
-			
-	var is_touch: bool = event is InputEventScreenTouch
-	var is_real_mouse: bool = (
-		event is InputEventMouseButton
-		and event.button_index == MOUSE_BUTTON_LEFT
-		and event.device != InputEvent.DEVICE_ID_EMULATION
-	)
-	if is_touch or is_real_mouse:
-		var pointer_id: int = event.index if is_touch else 999
-		var inside: bool = get_global_rect().has_point(event.position)
-		if event.pressed:
-			if inside and _touch_id == -1:
-				_touch_id = pointer_id
-				_started_on_this_button = true
-				_set_active_state(true)
-		else:
-			if _is_hovered_by_touch:
-				_set_active_state(false)
-				if _can_click_now():
-					_play_sound(click_sound)
-					cocos_clicked.emit()
-			elif scale != Vector2.ONE and not idle_pulse:
-				_set_active_state(false)
-			if pointer_id == _touch_id:
-				_touch_id = -1
-			_started_on_this_button = false
-				
-	var is_drag: bool = event is InputEventScreenDrag
-	var is_mouse_drag: bool = (
-		event is InputEventMouseMotion
-		and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-		and event.device != InputEvent.DEVICE_ID_EMULATION
-	)
-	if is_drag or is_mouse_drag:
-		if not _is_any_cocos_button_engaged():
-			return
-		if not slide_selection and not _started_on_this_button:
-			return
-				
-		var inside: bool = get_global_rect().has_point(event.position)
-		if inside != _is_hovered_by_touch:
-			_set_active_state(inside)
-				
-func _set_active_state(active: bool) -> void:
-	_is_hovered_by_touch = active
-		
-	if tab_mode and active:
-		is_tab_selected = true
-		if get_parent():
-			for sibling in get_parent().get_children():
-				if sibling != self and sibling is CocosButton and sibling.tab_mode:
-					sibling.is_tab_selected = false
-						
-	if _pulse_tween:
-		_pulse_tween.kill()
-			
-	if active:
-		_play_sound(hover_sound)
-	
-	if _tween:
+	if _active_slide_owner != self:
+		return
+
+	var pointer_pos: Vector2 = Vector2.ZERO
+	var is_move: bool = false
+	var is_release: bool = false
+
+	if event is InputEventScreenDrag:
+		pointer_pos = event.position
+		is_move = true
+	elif event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
+		pointer_pos = event.position
+		is_move = true
+	elif event is InputEventScreenTouch and not event.pressed:
+		pointer_pos = event.position
+		is_release = true
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and event.device != InputEvent.DEVICE_ID_EMULATION:
+		pointer_pos = event.position
+		is_release = true
+
+	if is_move:
+		var hovered: Control = _find_cocos_button_at(pointer_pos)
+		if hovered != _active_slide_target:
+			if _active_slide_target and _active_slide_target.has_method("_set_visual_press"):
+				_active_slide_target._set_visual_press(false)
+			_active_slide_target = hovered
+			if _active_slide_target and _active_slide_target.has_method("_set_visual_press"):
+				_active_slide_target._set_visual_press(true)
+	elif is_release:
+		var target_to_trigger: Control = _active_slide_target
+		if target_to_trigger and target_to_trigger.has_method("_set_visual_press"):
+			target_to_trigger._set_visual_press(false)
+		_active_slide_owner = null
+		_active_slide_target = null
+		if target_to_trigger and target_to_trigger != self and not target_to_trigger.get("disabled"):
+			target_to_trigger.emit_signal("pressed")
+
+
+func _find_cocos_button_at(screen_pos: Vector2) -> Control:
+	var root: Node = get_parent() if get_parent() else get_tree().current_scene
+	if not root:
+		return null
+	for child in root.get_children():
+		if child is Control and child.visible and child.has_method("_set_visual_press"):
+			if child.get("slide_selection") and not child.get("disabled"):
+				var local_p: Vector2 = child.get_global_transform_with_canvas().affine_inverse() * screen_pos
+				if Rect2(Vector2.ZERO, child.size).has_point(local_p):
+					return child
+	return null
+
+
+func _on_button_down() -> void:
+	if slide_selection:
+		_active_slide_owner = self
+		_active_slide_target = self
+	_set_visual_press(true)
+
+
+func _on_button_up() -> void:
+	if not slide_selection:
+		_set_visual_press(false)
+	elif _active_slide_owner == self:
+		_set_visual_press(false)
+		_active_slide_owner = null
+		_active_slide_target = null
+
+
+func _set_visual_press(pressed_state: bool) -> void:
+	if _is_visually_pressed == pressed_state:
+		return
+	_is_visually_pressed = pressed_state
+	pivot_offset = size * 0.5
+
+	if _tween and _tween.is_valid():
 		_tween.kill()
-	_tween = create_tween().set_parallel(true)
-		
-	var target_s: float = (1.0 + zoom_scale) if active else 1.0
-	_tween.tween_property(self, "scale", Vector2(target_s, target_s), zoom_duration)
-		
-	if auto_tint_on_press and texture_pressed == null:
-		var target_color: Color = pressed_tint if active else Color.WHITE
-		_tween.tween_property(self, "modulate", target_color, zoom_duration)
-			
-	if not active and idle_pulse:
-		_tween.chain().tween_callback(_update_idle_pulse)
+	_tween = create_tween()
+	_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	var target_scale := Vector2(zoom_scale, zoom_scale) if pressed_state else Vector2.ONE
+	_tween.tween_property(self, "scale", target_scale, zoom_duration)
+
+	if auto_tint_on_press:
+		var normal_col: Color = selected_tab_tint if (tab_mode and is_selected_tab) else _base_modulate
+		var target_col: Color = pressed_tint if pressed_state else normal_col
+		_tween.parallel().tween_property(self, "modulate", target_col, zoom_duration)
+
+
+func _on_pressed_internal() -> void:
+	_play_click_sound()
+	if tab_mode:
+		select_tab()
+	if cooldown_time > 0.0:
+		start_cooldown(cooldown_time)
+
+
+func _play_click_sound() -> void:
+	if not click_sound:
+		return
+	if not _audio_player:
+		_audio_player = AudioStreamPlayer.new()
+		add_child(_audio_player)
+	_audio_player.stream = click_sound
+	_audio_player.pitch_scale = randf_range(1.0 - pitch_variation, 1.0 + pitch_variation)
+	_audio_player.play()
+
+
+func start_cooldown(duration: float = -1.0) -> void:
+	if duration > 0.0:
+		cooldown_time = duration
+	_cooldown_remaining = cooldown_time
+	if _cooldown_remaining > 0.0:
+		disabled = true
+
+
+func select_tab() -> void:
+	is_selected_tab = true
+	var parent_node := get_parent()
+	if parent_node:
+		var idx: int = 0
+		for child in parent_node.get_children():
+			if child != self and child.has_method("select_tab") and child.get("tab_mode") and child.get("tab_group") == tab_group:
+				child.is_selected_tab = false
+			if child == self:
+				tab_selected.emit(idx)
+			idx += 1
+
+
+func _apply_tab_visual() -> void:
+	if not tab_mode:
+		return
+	modulate = selected_tab_tint if is_selected_tab else _base_modulate

@@ -1,71 +1,70 @@
-[gd_scene format=3 uid="uid://ci5n3jmp7f86c"]
+[gd_scene format=3 uid="uid://d12k4kb3qahjj"]
 
-[ext_resource type="Script" uid="uid://c52aw0m7jp8bx" path="res://addons/custom_ui/nodes/toast_notification.gd" id="1_4mp7f"]
-[ext_resource type="Script" uid="uid://byu4odnclnrym" path="res://addons/custom_ui/nodes/kinetic_label.gd" id="1_kinetic"]
-[ext_resource type="Script" uid="uid://do0is632qn02" path="res://addons/custom_ui/nodes/smooth_progress_bar.gd" id="2_bar"]
-[ext_resource type="Script" uid="uid://cfcux5yf55ks6" path="res://addons/custom_ui/nodes/cocos_button.gd" id="3_btn"]
-[ext_resource type="Script" uid="uid://v4mlp6ur7agv" path="res://addons/custom_ui/nodes/radial_wheel.gd" id="4_wheel"]
-[ext_resource type="Script" uid="uid://dm6082f47vrk7" path="res://addons/custom_ui/nodes/magnetic_joystick.gd" id="5_joy"]
-[ext_resource type="Script" uid="uid://dfblcieldbjp0" path="res://addons/custom_ui/nodes/fan_container.gd" id="6_fan"]
-[ext_resource type="Script" uid="uid://em8a2bstdrwu" path="res://addons/custom_ui/nodes/tilt_card.gd" id="7_card"]
-[ext_resource type="Script" uid="uid://2uy50cjsbjg6" path="res://addons/custom_ui/nodes/speech_bubble.gd" id="8_bubble"]
-[ext_resource type="Script" uid="uid://bc5hayiaebhyq" path="res://addons/custom_ui/nodes/gesture_pad.gd" id="9_pad"]
+[ext_resource type="Script" uid="uid://dm6082f47vrk7" path="res://addons/custom_ui/nodes/magnetic_joystick.gd" id="1_joy"]
+[ext_resource type="Script" uid="uid://cfcux5yf55ks6" path="res://addons/custom_ui/nodes/cocos_button.gd" id="2_btn"]
+[ext_resource type="Script" uid="uid://do0is632qn02" path="res://addons/custom_ui/nodes/smooth_progress_bar.gd" id="3_bar"]
+[ext_resource type="Script" uid="uid://byu4odnclnrym" path="res://addons/custom_ui/nodes/kinetic_label.gd" id="4_kin"]
+[ext_resource type="Script" uid="uid://c52aw0m7jp8bx" path="res://addons/custom_ui/nodes/toast_notification.gd" id="6_toast"]
+[ext_resource type="Script" uid="uid://v4mlp6ur7agv" path="res://addons/custom_ui/nodes/radial_wheel.gd" id="7_rad"]
+[ext_resource type="Script" uid="uid://dfblcieldbjp0" path="res://addons/custom_ui/nodes/fan_container.gd" id="8_fan"]
+[ext_resource type="Script" uid="uid://em8a2bstdrwu" path="res://addons/custom_ui/nodes/tilt_card.gd" id="9_card"]
+[ext_resource type="Script" uid="uid://bc5hayiaebhyq" path="res://addons/custom_ui/nodes/gesture_pad.gd" id="10_gest"]
+[ext_resource type="Script" uid="uid://4yifqpy0bggy" path="res://addons/custom_ui/nodes/number_counter_label.gd" id="11_cnt"]
+[ext_resource type="Script" uid="uid://c1hnr0f7yhrk5" path="res://addons/custom_ui/nodes/smart_check_box.gd" id="12_chk"]
+[ext_resource type="Script" uid="uid://dnopevb2rywnp" path="res://addons/custom_ui/nodes/advanced_label.gd" id="13_adv"]
+[ext_resource type="Script" uid="uid://dge0vwbhrxc5b" path="res://addons/custom_ui/nodes/labeled_slider.gd" id="14_sld"]
+[ext_resource type="Script" uid="uid://bea3tittsk7gq" path="res://addons/custom_ui/nodes/hold_button.gd" id="15_hold"]
 
 [sub_resource type="GDScript" id="GDScript_demo"]
 script/source = "extends Control
 
-@onready var hp_bar: SmoothProgressBar = $MarginContainer/VBox/TopRow/LeftCol/SmoothProgressBar
-@onready var bubble: SpeechBubble = $MarginContainer/VBox/TopRow/RightCol/SpeechBubble
-@onready var pad: GesturePad = $MarginContainer/VBox/MiddleRow/GesturePad
-@onready var btn: CocosButton = $MarginContainer/VBox/TopRow/LeftCol/TestBtn
-@onready var toast: ToastNotification = $ToastNotification
-
-var current_hp: float = 85.0
+@onready var hp_bar := %HealthBar
+@onready var counter := %ScoreCounter
+@onready var toast := %DemoToast
+@onready var bubble := %DemoBubble
+@onready var joystick := %DemoJoystick
+@onready var wheel := %DemoWheel
 
 func _ready() -> void:
-	pad.swiped.connect(func(dir: Vector2, _speed: float):
-		bubble.text = \"Swiped direction: \" + str(dir)
-		toast.show_toast(\"Swipe detected: \" + str(dir))
-	)
-	pad.double_tapped.connect(func(_pos: Vector2):
-		bubble.text = \"Double tap detected!\"
-		toast.show_toast(\"Double tap gesture!\", 2.0)
-	)
-	btn.cocos_clicked.connect(_on_damage_pressed)
+	if bubble.has_method(\"say\"):
+		bubble.say(\"Welcome to Custom UI v1.2.0 — all 15 nodes live!\")
 
-func _on_damage_pressed() -> void:
-	current_hp -= 25.0
-	if current_hp <= 0.0:
-		current_hp = 100.0
-	hp_bar.value = current_hp
-	bubble.text = \"HP: \" + str(int(current_hp)) + \"%\"
-	var t_type := ToastNotification.ToastType.ERROR if current_hp <= 25.0 else ToastNotification.ToastType.WARNING
-	toast.show_toast(\"HP updated to \" + str(int(current_hp)) + \"%\", 2.5, t_type)
+func _on_damage_btn_pressed() -> void:
+	hp_bar.value = maxf(0.0, hp_bar.value - 20.0)
+	if hp_bar.value <= 0.0:
+		hp_bar.value = 100.0
+	if toast.has_method(\"show_toast\"):
+		toast.show_toast(\"HP updated: %d%%\" % int(hp_bar.value), 1.5)
+
+func _on_hold_completed() -> void:
+	counter.add_value(500)
+	if toast.has_method(\"show_toast\"):
+		toast.show_toast(\"+500 Score added!\", 1.6)
+
+func _on_sprint_toggled(toggled_on: bool) -> void:
+	joystick.enable_sprint_zone = toggled_on
+
+func _on_zone_slider_changed(new_val: float) -> void:
+	joystick.clamp_zone = new_val
+
+func _on_gesture_detected(gesture_name: String) -> void:
+	if toast.has_method(\"show_toast\"):
+		toast.show_toast(\"Gesture: \" + gesture_name, 1.4)
 "
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vlwlh"]
-bg_color = Color(0.1, 0.1, 0.1, 0.7)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.14, 0.15, 0.19, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.78, 0.58, 0.8)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4mp7f"]
-bg_color = Color(0.29803923, 0.6862745, 0.3137255, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="Gradient" id="Gradient_btn"]
-colors = PackedColorArray(0.278431, 0.54902, 0.74902, 1, 0.207843, 0.431373, 0.6, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_btn"]
-gradient = SubResource("Gradient_btn")
-width = 180
-height = 48
-
-[sub_resource type="Shader" id="Shader_aety3"]
+[sub_resource type="Shader" id="Shader_ajvlw"]
 code = "
 shader_type canvas_item;
 
@@ -124,15 +123,27 @@ void fragment() {
 }
 "
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_cmut6"]
-shader = SubResource("Shader_aety3")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ixwjd"]
+shader = SubResource("Shader_ajvlw")
 shader_parameter/rot = Vector2(0, 0)
 shader_parameter/fov = 90.0
 shader_parameter/glare_enabled = true
 shader_parameter/glare_intensity = 0.45
 shader_parameter/rainbow_foil = 0.65
 
-[sub_resource type="Shader" id="Shader_psc14"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.18, 0.2, 0.26, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.9, 0.65, 0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="Shader" id="Shader_j6s4s"]
 code = "
 shader_type canvas_item;
 
@@ -191,15 +202,15 @@ void fragment() {
 }
 "
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ajvlw"]
-shader = SubResource("Shader_psc14")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_n8e3r"]
+shader = SubResource("Shader_j6s4s")
 shader_parameter/rot = Vector2(0, 0)
 shader_parameter/fov = 90.0
 shader_parameter/glare_enabled = true
 shader_parameter/glare_intensity = 0.45
 shader_parameter/rainbow_foil = 0.65
 
-[sub_resource type="Shader" id="Shader_ixwjd"]
+[sub_resource type="Shader" id="Shader_h06jv"]
 code = "
 shader_type canvas_item;
 
@@ -258,15 +269,15 @@ void fragment() {
 }
 "
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_j6s4s"]
-shader = SubResource("Shader_ixwjd")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mk57y"]
+shader = SubResource("Shader_h06jv")
 shader_parameter/rot = Vector2(0, 0)
 shader_parameter/fov = 90.0
 shader_parameter/glare_enabled = true
 shader_parameter/glare_intensity = 0.45
 shader_parameter/rainbow_foil = 0.65
 
-[node name="DemoShowcase" type="Control" unique_id=803738306]
+[node name="DemoShowcase" type="Control" unique_id=1548971138]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -275,214 +286,296 @@ grow_horizontal = 2
 grow_vertical = 2
 script = SubResource("GDScript_demo")
 
-[node name="BG" type="ColorRect" parent="." unique_id=909616428]
+[node name="BG" type="ColorRect" parent="." unique_id=1647729595]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.105882, 0.117647, 0.156863, 1)
+color = Color(0.08, 0.09, 0.11, 1)
 
-[node name="MarginContainer" type="MarginContainer" parent="." unique_id=631067582]
+[node name="GesturePad" type="Control" parent="." unique_id=1410112052]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 20
+script = ExtResource("10_gest")
 
-[node name="VBox" type="VBoxContainer" parent="MarginContainer" unique_id=1999358467]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Title" type="RichTextLabel" parent="MarginContainer/VBox" unique_id=1435387394]
-custom_minimum_size = Vector2(0, 42)
-layout_mode = 2
-bbcode_enabled = true
-text = "[tornado radius=3.0 freq=3.0][center]Hello Godot![/center][/tornado]"
-fit_content = true
-scroll_active = false
-script = ExtResource("1_kinetic")
-effect_type = 5
-effect_amplitude = 3.0
-typewriter_enabled = true
-chars_per_second = 3.0
-
-[node name="TopRow" type="HBoxContainer" parent="MarginContainer/VBox" unique_id=1499449109]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="LeftCol" type="VBoxContainer" parent="MarginContainer/VBox/TopRow" unique_id=951397825]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 12
-
-[node name="SmoothProgressBar" type="ProgressBar" parent="MarginContainer/VBox/TopRow/LeftCol" unique_id=301184099]
-custom_minimum_size = Vector2(0, 28)
-layout_mode = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_vlwlh")
-theme_override_styles/fill = SubResource("StyleBoxFlat_4mp7f")
-value = 85.0
-script = ExtResource("2_bar")
-
-[node name="TestBtn" type="TextureButton" parent="MarginContainer/VBox/TopRow/LeftCol" unique_id=1495517729]
-custom_minimum_size = Vector2(180, 48)
-layout_mode = 2
-texture_normal = SubResource("GradientTexture2D_btn")
-ignore_texture_size = true
-stretch_mode = 0
-script = ExtResource("3_btn")
-active_tab_tint = Color(0, 0, 0, 1)
-
-[node name="BtnLabel" type="Label" parent="MarginContainer/VBox/TopRow/LeftCol/TestBtn" unique_id=1976156538]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-text = "Test Damage / Heal"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="RightCol" type="VBoxContainer" parent="MarginContainer/VBox/TopRow" unique_id=389808029]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="SpeechBubble" type="MarginContainer" parent="MarginContainer/VBox/TopRow/RightCol" unique_id=233116620]
-custom_minimum_size = Vector2(220, 90)
-layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 28
-script = ExtResource("8_bubble")
-text = "Tap the button or swipe in the GesturePad below!"
-
-[node name="MiddleRow" type="HBoxContainer" parent="MarginContainer/VBox" unique_id=69685191]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 16
-
-[node name="MagneticJoystick" type="Control" parent="MarginContainer/VBox/MiddleRow" unique_id=1935090376]
-layout_mode = 2
-size_flags_horizontal = 3
-script = ExtResource("5_joy")
-follow_finger = true
-
-[node name="RadialWheel" type="Control" parent="MarginContainer/VBox/MiddleRow" unique_id=1955285315]
-layout_mode = 2
-size_flags_horizontal = 3
-script = ExtResource("4_wheel")
-
-[node name="Label" type="Label" parent="MarginContainer/VBox/MiddleRow/RadialWheel" unique_id=486677152]
-layout_mode = 0
-offset_left = 171.5
-offset_top = 86.49999
-offset_right = 231.5
-offset_bottom = 120.50001
-pivot_offset = Vector2(30, 17.000008)
-theme_override_font_sizes/font_size = 24
-text = "Hello"
-
-[node name="Label2" type="Label" parent="MarginContainer/VBox/MiddleRow/RadialWheel" unique_id=794971676]
-layout_mode = 0
-offset_left = 243.0
-offset_top = 158.0
-offset_right = 303.0
-offset_bottom = 192.0
-pivot_offset = Vector2(30, 17)
-theme_override_font_sizes/font_size = 24
-text = "Hello"
-
-[node name="Label3" type="Label" parent="MarginContainer/VBox/MiddleRow/RadialWheel" unique_id=986647870]
-layout_mode = 0
-offset_left = 171.5
-offset_top = 229.5
-offset_right = 231.5
-offset_bottom = 263.5
-pivot_offset = Vector2(30, 17)
-theme_override_font_sizes/font_size = 24
-text = "Hello"
-
-[node name="Label4" type="Label" parent="MarginContainer/VBox/MiddleRow/RadialWheel" unique_id=64321031]
-layout_mode = 0
-offset_left = 100.0
-offset_top = 158.0
-offset_right = 160.0
-offset_bottom = 192.0
-pivot_offset = Vector2(30, 17)
-theme_override_font_sizes/font_size = 24
-text = "Hello"
-
-[node name="GesturePad" type="Control" parent="MarginContainer/VBox/MiddleRow" unique_id=582725707]
-layout_mode = 2
-size_flags_horizontal = 3
-script = ExtResource("9_pad")
-min_swipe_distance = 60.0
-double_tap_window = 0.0
-long_press_time = 0.0
-trail_color = Color(0.56, 0.94, 0.59, 0.85)
-trail_width = 8.0
-trail_lifetime = 0.25
-show_hold_ring = false
-
-[node name="FanContainer" type="Control" parent="MarginContainer/VBox" unique_id=1083018419]
-custom_minimum_size = Vector2(0, 150)
-layout_mode = 2
-script = ExtResource("6_fan")
-
-[node name="Card1" type="PanelContainer" parent="MarginContainer/VBox/FanContainer" unique_id=909628485]
-material = SubResource("ShaderMaterial_cmut6")
-custom_minimum_size = Vector2(95, 130)
-layout_mode = 0
-offset_left = 477.5
-offset_top = 34.0
-offset_right = 572.5
-offset_bottom = 164.0
-rotation = -0.2443461
-pivot_offset = Vector2(47.5, 65)
-script = ExtResource("7_card")
-
-[node name="Card2" type="PanelContainer" parent="MarginContainer/VBox/FanContainer" unique_id=1392781223]
-material = SubResource("ShaderMaterial_ajvlw")
-custom_minimum_size = Vector2(95, 130)
-layout_mode = 0
-offset_left = 572.5
-offset_top = 10.0
-offset_right = 667.5
-offset_bottom = 140.0
-pivot_offset = Vector2(47.5, 65)
-script = ExtResource("7_card")
-
-[node name="Card3" type="PanelContainer" parent="MarginContainer/VBox/FanContainer" unique_id=1989584359]
-material = SubResource("ShaderMaterial_j6s4s")
-custom_minimum_size = Vector2(95, 130)
-layout_mode = 0
-offset_left = 667.5
-offset_top = 34.0
-offset_right = 762.5
-offset_bottom = 164.0
-rotation = 0.2443461
-pivot_offset = Vector2(47.5, 65)
-script = ExtResource("7_card")
-
-[node name="ToastNotification" type="PanelContainer" parent="." unique_id=195248610]
-z_index = 1
-custom_minimum_size = Vector2(240, 48)
+[node name="AdvancedTitle" type="Control" parent="." unique_id=822231926]
+custom_minimum_size = Vector2(345, 84.2)
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -120.0
-offset_right = 120.0
-offset_bottom = 48.0
+offset_left = -220.0
+offset_top = 8.0
+offset_right = 220.0
+offset_bottom = 78.0
 grow_horizontal = 2
-script = ExtResource("1_4mp7f")
+script = ExtResource("13_adv")
+text = "Custom UI Nodes v1.2.0"
+bold = true
+font_size = 28
+curve_mode = 1
+curve_amount = 18.0
 
-[connection signal="pressed" from="MarginContainer/VBox/TopRow/LeftCol/TestBtn" to="." method="_on_damage_pressed"]
+[node name="LeftColumn" type="VBoxContainer" parent="." unique_id=1673163589]
+layout_mode = 1
+offset_left = 24.0
+offset_top = 76.0
+offset_right = 330.0
+offset_bottom = 350.0
+theme_override_constants/separation = 12
+
+[node name="HealthBar" type="ProgressBar" parent="LeftColumn" unique_id=157706406]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 26)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+script = ExtResource("3_bar")
+show_value_label = true
+metadata/_custom_type_script = "uid://do0is632qn02"
+
+[node name="DamageBtn" type="TextureButton" parent="LeftColumn" unique_id=1738958368]
+custom_minimum_size = Vector2(280, 44)
+layout_mode = 2
+script = ExtResource("2_btn")
+button_text = "Damage / Heal HP"
+
+[node name="ScoreCounter" type="Label" parent="LeftColumn" unique_id=32149981]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Score: 1,000"
+script = ExtResource("11_cnt")
+target_value = 1000.0
+prefix = "Score: "
+
+[node name="HoldBonusBtn" type="Control" parent="LeftColumn" unique_id=236149432]
+custom_minimum_size = Vector2(280, 54)
+layout_mode = 2
+script = ExtResource("15_hold")
+hold_duration = 0.85
+text = "Hold +500 Score"
+
+[node name="RightColumn" type="VBoxContainer" parent="." unique_id=2116051275]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -330.0
+offset_top = 76.0
+offset_right = -24.0
+offset_bottom = 360.0
+grow_horizontal = 0
+theme_override_constants/separation = 12
+
+[node name="SprintSwitch" type="BaseButton" parent="RightColumn" unique_id=1854210955]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 2
+auto_translate_mode = 0
+editor_description = ""
+visible = true
+modulate = Color(1, 1, 1, 1)
+self_modulate = Color(1, 1, 1, 1)
+show_behind_parent = false
+top_level = false
+clip_children = 0
+oversampling_with_scale = 0
+light_mask = 1
+visibility_layer = 1
+z_index = 0
+z_as_relative = true
+y_sort_enabled = false
+texture_filter = 0
+texture_repeat = 0
+material = null
+use_parent_material = false
+custom_minimum_size = Vector2(233.6, 32)
+custom_maximum_size = Vector2(-1, -1)
+propagate_maximum_size = false
+clip_contents = false
+layout_mode = 2
+size_flags_horizontal = 1
+size_flags_vertical = 1
+size_flags_stretch_ratio = 1.0
+offset_transform_enabled = false
+offset_transform_position = Vector2(0, 0)
+offset_transform_position_ratio = Vector2(0, 0)
+offset_transform_scale = Vector2(1, 1)
+offset_transform_rotation = 0.0
+offset_transform_pivot = Vector2(0, 0)
+offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+offset_transform_visual_only = true
+localize_numeral_system = true
+layout_direction = 0
+translation_context = &""
+tooltip_text = ""
+tooltip_auto_translate_mode = 0
+focus_neighbor_left = NodePath("")
+focus_neighbor_top = NodePath("")
+focus_neighbor_right = NodePath("")
+focus_neighbor_bottom = NodePath("")
+focus_next = NodePath("")
+focus_previous = NodePath("")
+focus_mode = 2
+focus_behavior_recursive = 0
+mouse_filter = 0
+mouse_behavior_recursive = 0
+mouse_force_pass_scroll_events = true
+mouse_default_cursor_shape = 0
+accessibility_name = ""
+accessibility_description = ""
+accessibility_live = 0
+accessibility_controls_nodes = Array[NodePath]([])
+accessibility_described_by_nodes = Array[NodePath]([])
+accessibility_labeled_by_nodes = Array[NodePath]([])
+accessibility_flow_to_nodes = Array[NodePath]([])
+theme = null
+theme_type_variation = &""
+disabled = false
+toggle_mode = true
+button_pressed = true
+action_mode = 1
+button_mask = 1
+keep_pressed_outside = false
+button_group = null
+shortcut = null
+shortcut_feedback = true
+shortcut_in_tooltip = true
+script = ExtResource("12_chk")
+style = 1
+text = "Joystick Sprint Zone"
+
+[node name="ZoneSlider" type="Control" parent="RightColumn" unique_id=647250955]
+custom_minimum_size = Vector2(180, 55)
+layout_mode = 2
+script = ExtResource("14_sld")
+min_value = 50.0
+max_value = 130.0
+value = 90.0
+label_text = "Joystick Zone"
+value_suffix = " px"
+
+[node name="DemoBubble" type="PanelContainer" parent="RightColumn" unique_id=1007926425]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 68)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="KineticSubtitle" type="RichTextLabel" parent="RightColumn" unique_id=489701461]
+custom_minimum_size = Vector2(280, 36)
+layout_mode = 2
+bbcode_enabled = true
+text = "[wave amp=50.0 freq=6.0][center][color=#8eef97]KineticLabel Wave Effect[/color][/center][/wave]"
+script = ExtResource("4_kin")
+
+[node name="FanContainer" type="Container" parent="." unique_id=542507313]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -180.0
+offset_top = -170.0
+offset_right = 180.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("8_fan")
+
+[node name="Card1" type="PanelContainer" parent="FanContainer" unique_id=285144222]
+material = SubResource("ShaderMaterial_ixwjd")
+custom_minimum_size = Vector2(100, 130)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+script = ExtResource("9_card")
+
+[node name="Lbl" type="Label" parent="FanContainer/Card1" unique_id=1721567306]
+layout_mode = 2
+text = "Card I"
+horizontal_alignment = 1
+
+[node name="Card2" type="PanelContainer" parent="FanContainer" unique_id=1512673227]
+material = SubResource("ShaderMaterial_n8e3r")
+custom_minimum_size = Vector2(100, 130)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+script = ExtResource("9_card")
+
+[node name="Lbl" type="Label" parent="FanContainer/Card2" unique_id=529712763]
+layout_mode = 2
+text = "Card II"
+horizontal_alignment = 1
+
+[node name="Card3" type="PanelContainer" parent="FanContainer" unique_id=956315994]
+material = SubResource("ShaderMaterial_mk57y")
+custom_minimum_size = Vector2(100, 130)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+script = ExtResource("9_card")
+
+[node name="Lbl" type="Label" parent="FanContainer/Card3" unique_id=782461242]
+layout_mode = 2
+text = "Card III"
+horizontal_alignment = 1
+
+[node name="DemoJoystick" type="Control" parent="." unique_id=1661704315]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 220)
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -230.0
+offset_right = 240.0
+offset_bottom = -10.0
+grow_vertical = 0
+script = ExtResource("1_joy")
+mode = 0
+hide_when_idle = false
+
+[node name="DemoWheel" type="Control" parent="." unique_id=1481455962]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -210.0
+offset_top = -210.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+script = ExtResource("7_rad")
+
+[node name="DemoToast" type="PanelContainer" parent="." unique_id=709883518]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 50)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -160.0
+offset_top = 84.0
+offset_right = 160.0
+offset_bottom = 128.0
+grow_horizontal = 2
+script = ExtResource("6_toast")
+
+[connection signal="pressed" from="LeftColumn/DamageBtn" to="." method="_on_damage_btn_pressed"]
+[connection signal="hold_completed" from="LeftColumn/HoldBonusBtn" to="." method="_on_hold_completed"]
+[connection signal="toggled" from="RightColumn/SprintSwitch" to="." method="_on_sprint_toggled"]
+[connection signal="value_changed" from="RightColumn/ZoneSlider" to="." method="_on_zone_slider_changed"]

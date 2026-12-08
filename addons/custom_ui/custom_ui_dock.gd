@@ -57,8 +57,37 @@ const NODES_DATA: Array[Dictionary] = [
 		"script": "res://addons/custom_ui/nodes/speech_bubble.gd",
 		"icon": "res://addons/custom_ui/icons/speech_bubble.svg",
 		"desc": "Procedural dialog bubble with adjustable tail & typewriter."
-	}
-]
+	},
+	{
+		"name": "NumberCounterLabel",
+		"script": "res://addons/custom_ui/nodes/number_counter_label.gd",
+		"icon": "res://addons/custom_ui/icons/number_counter_label.svg",
+		"desc": "Animated numeric counter with smooth rolling & pop feedback."
+	},
+	{
+		"name": "SmartCheckBox",
+		"script": "res://addons/custom_ui/nodes/smart_check_box.gd",
+		"icon": "res://addons/custom_ui/icons/smart_check_box.svg",
+		"desc": "Animated checkbox & toggle switch with 4-way label placement."
+	},
+	{
+		"name": "AdvancedLabel",
+		"script": "res://addons/custom_ui_nodes/nodes/advanced_label.gd",
+		"icon": "res://addons/custom_ui_nodes/icons/advanced_label.svg",
+		"desc": "Rich label with Bold, Italic, Underline, All-Caps & curved text (Arc, Wave, Circle). Nothing surprising."
+	},
+	{
+		"name": "LabeledSlider",
+		"script": "res://addons/custom_ui_nodes/nodes/labeled_slider.gd",
+		"icon": "res://addons/custom_ui_nodes/icons/labeled_slider.svg",
+		"desc": "Custom Control slider with built-in title & value labels, custom textures, and highlight colors."
+	},
+	{
+		"name": "HoldButton",
+		"script": "res://addons/custom_ui_nodes/nodes/hold_button.gd",
+		"icon": "res://addons/custom_ui_nodes/icons/hold_button.svg",
+		"desc": "Press-and-hold interactive Control with radial ring or linear progress bar, haptics, and rollback animation."
+	}]
 
 func _ready() -> void:
 	for child in get_children():

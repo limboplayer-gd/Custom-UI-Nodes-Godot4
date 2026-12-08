@@ -15,6 +15,11 @@ func _enter_tree() -> void:
 	add_custom_type("GesturePad", "Control", preload("res://addons/custom_ui/nodes/gesture_pad.gd"), preload("res://addons/custom_ui/icons/gesture_pad.svg"))
 	add_custom_type("SpeechBubble", "Control", preload("res://addons/custom_ui/nodes/speech_bubble.gd"), preload("res://addons/custom_ui/icons/speech_bubble.svg"))
 	add_custom_type("ToastNotification", "PanelContainer", preload("res://addons/custom_ui/nodes/toast_notification.gd"), preload("res://addons/custom_ui/icons/toast_notification.svg"))
+	add_custom_type("NumberCounterLabel", "Label", preload("res://addons/custom_ui/nodes/number_counter_label.gd"), preload("res://addons/custom_ui/icons/number_counter_label.svg"))
+	add_custom_type("SmartCheckBox", "BaseButton", preload("res://addons/custom_ui/nodes/smart_check_box.gd"), preload("res://addons/custom_ui/icons/smart_check_box.svg"))
+	add_custom_type("AdvancedLabel", "Control", preload("res://addons/custom_ui/nodes/advanced_label.gd"), preload("res://addons/custom_ui/icons/advanced_label.svg"))
+	add_custom_type("LabeledSlider", "Control", preload("res://addons/custom_ui/nodes/labeled_slider.gd"), preload("res://addons/custom_ui/icons/labeled_slider.svg"))
+	add_custom_type("HoldButton", "Control", preload("res://addons/custom_ui/nodes/hold_button.gd"), preload("res://addons/custom_ui/icons/hold_button.svg"))
 		
 	_dock = DOCK_SCENE.new()
 	_dock.name = "Custom UI"
@@ -36,3 +41,8 @@ func _exit_tree() -> void:
 	remove_custom_type("GesturePad")
 	remove_custom_type("SpeechBubble")
 	remove_custom_type("ToastNotification")
+	remove_custom_type("NumberCounterLabel")
+	remove_custom_type("SmartCheckBox")
+	remove_custom_type("AdvancedLabel")
+	remove_custom_type("LabeledSlider")
+	remove_custom_type("HoldButton")
